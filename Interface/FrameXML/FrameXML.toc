@@ -144,5 +144,7 @@ AlternatePowerBar.xml
 AnimationSystem.lua
 
 TransmogWardrobe\TransmogWardrobe.lua
+ArtisansGuildRegistrar.lua
+ClosedContinents.lua
 ## add new modules above here
 LocalizationPost.xml
