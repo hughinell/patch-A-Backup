@@ -146,5 +146,6 @@ AnimationSystem.lua
 TransmogWardrobe\TransmogWardrobe.lua
 ArtisansGuildRegistrar.lua
 ClosedContinents.lua
+MasterworkCrafting.lua
 ## add new modules above here
 LocalizationPost.xml
