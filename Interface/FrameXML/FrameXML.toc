@@ -147,5 +147,7 @@ TransmogWardrobe\TransmogWardrobe.lua
 ArtisansGuildRegistrar.lua
 ClosedContinents.lua
 MasterworkCrafting.lua
+BoutiqueCrafted.lua
+BoutiqueTryOn.lua
 ## add new modules above here
 LocalizationPost.xml

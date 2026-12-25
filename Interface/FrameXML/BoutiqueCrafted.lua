@@ -1,0 +1,51 @@
+-- The Boutique's "made by crafters" list: the cosmetic clothes our own recipes make (no stats, no weapons),
+-- and roughly where each recipe is found. WRITTEN BY crafted_catalogue.py from the world database, do not
+-- edit by hand: change the script's RULES and run it again. BoutiqueTryOn.lua reads the two tables.
+
+BoutiqueCraftedHints = {
+    "Tailoring trainers teach this.",
+    "The pattern is sometimes found in Luckylucky Boxes.",
+    "Commander Longear hid the patterns for her uniform around Hateforge Quarry.",
+    "Dali Longear, the Dark Iron commander of Hateforge Quarry, carries this pattern herself.",
+    "The Dark Iron dwarves around Dun Modr in the Wetlands reportedly carry recipes such as this.",
+    "The dwarves of Dun Garok in Hillsbrad reportedly carry recipes such as this.",
+    "The goblins of Smokywood Pastures sell the pattern during the Feast of Winter Veil.",
+    "Zixil, the Merchant Supreme who walks the roads of Hillsbrad, sells the pattern.",
+}
+
+-- item, name, quality, inventory type, profession, skill needed, line of BoutiqueCraftedHints
+BoutiqueCraftedPieces = {
+    { 90842, "Warden's Dress Coat", 3, 5, "Tailoring", 220, 1 },
+    { 90843, "Warden's Dress Trousers", 3, 7, "Tailoring", 210, 1 },
+    { 90844, "Warden's Dress Boots", 3, 8, "Tailoring", 190, 1 },
+    { 90845, "Warden's Epaulettes", 3, 3, "Tailoring", 200, 1 },
+    { 90846, "Warden's Dress Belt", 3, 6, "Tailoring", 180, 1 },
+    { 90847, "Warden's Dress Gloves", 3, 10, "Tailoring", 170, 1 },
+    { 90850, "Warden's Dress Cap", 3, 1, "Tailoring", 215, 1 },
+    { 96360, "Moonveil Bodice", 1, 5, "Tailoring", 225, 2 },
+    { 96365, "Black Moonveil Bodice", 1, 5, "Tailoring", 225, 2 },
+    { 97150, "Longear's Dress Cap", 3, 1, "Tailoring", 290, 3 },
+    { 97151, "Longear's Epaulettes", 3, 3, "Tailoring", 285, 3 },
+    { 97152, "Longear's Moonveil Bodice", 3, 5, "Tailoring", 300, 4 },
+    { 97153, "Longear's Dress Belt", 3, 6, "Tailoring", 275, 3 },
+    { 97154, "Longear's Dress Trousers", 3, 7, "Tailoring", 295, 3 },
+    { 97155, "Longear's Dress Boots", 3, 8, "Tailoring", 285, 3 },
+    { 97156, "Longear's Bracers", 3, 9, "Tailoring", 275, 3 },
+    { 97157, "Longear's Dress Gloves", 3, 10, "Tailoring", 280, 3 },
+    { 97235, "Red Plaid Skirt", 2, 7, "Tailoring", 145, 5 },
+    { 97237, "Green Plaid Skirt", 2, 7, "Tailoring", 145, 6 },
+    { 97245, "Gold Winter Clothes", 1, 20, "Tailoring", 250, 7 },
+    { 97246, "Gold Winter Hat", 2, 1, "Tailoring", 250, 7 },
+    { 97280, "Ancient Tartan Dress", 1, 20, "Tailoring", 150, 8 },
+    { 97281, "Ancient Tartan Cloak", 1, 16, "Tailoring", 140, 8 },
+    { 97284, "Azure Crosswrap Vest", 1, 5, "Tailoring", 150, 2 },
+    { 97285, "Scarlet Dancer's Robe", 1, 20, "Leatherworking", 175, 2 },
+    { 97286, "Mustard Dancer's Robe", 1, 20, "Leatherworking", 175, 2 },
+    { 97287, "Royal Blue Dancer's Robe", 1, 20, "Leatherworking", 175, 2 },
+    { 97288, "Scarlet Crosswrap Vest", 1, 5, "Tailoring", 150, 2 },
+    { 97289, "Black Crosswrap Vest", 1, 5, "Tailoring", 150, 2 },
+    { 97290, "White Crosswrap Vest", 1, 5, "Tailoring", 150, 2 },
+    { 97656, "Mustard Dancer's Mask", 1, 1, "Leatherworking", 175, 2 },
+    { 97657, "Scarlet Dancer's Mask", 1, 1, "Leatherworking", 175, 2 },
+    { 97658, "Royal Blue Dancer's Mask", 1, 1, "Leatherworking", 175, 2 },
+}

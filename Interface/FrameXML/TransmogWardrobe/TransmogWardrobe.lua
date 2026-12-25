@@ -5,10 +5,10 @@ local TransmogWardrobe_ok, TransmogWardrobe_err = pcall(function()
     Transmog Wardrobe - client addon for mod-transmog (WoW 3.3.5a).
 
     Browse the appearances your character has collected, preview them on your character, search them by name
-    and apply them to your equipped items. Applying needs Snooeepy (the transmogrifier NPC) nearby; browsing
+    and apply them to your equipped items. Applying needs Snoo (the transmogrifier NPC) nearby; browsing
     and previewing work anywhere.
 
-    Open it with /tmog (or /wardrobe), or with the "Open Collection" option in Snooeepy's conversation.
+    Open it with /tmog (or /wardrobe), or with the "Open Collection" option in Snoo's conversation.
 
     It talks to the server through the core's addon channel: every request is the chat command ".wardrobe ..."
     sent with the "AzerothCore" prefix, and every reply line comes back tagged (see README.md).
@@ -46,6 +46,28 @@ local SLOT_POS = {
     [15] = { 135, -425 }, [16] = { 185, -425 }, [17] = { 235, -425 },
 }
 
+-- The kinds of looks the server can filter by (LookType in cs_wardrobe.cpp), in the order of their buttons.
+local TYPES = {
+    { id = 1,  name = "Cloth" },
+    { id = 2,  name = "Leather" },
+    { id = 3,  name = "Mail" },
+    { id = 4,  name = "Plate" },
+    { id = 5,  name = "Shields" },
+    { id = 6,  name = "Held" },
+    { id = 7,  name = "Other" },
+    { id = 10, name = "Swords" },
+    { id = 11, name = "Axes" },
+    { id = 12, name = "Maces" },
+    { id = 13, name = "Daggers" },
+    { id = 14, name = "Fist" },
+    { id = 15, name = "Staves" },
+    { id = 16, name = "Polearms" },
+    { id = 17, name = "Bows" },
+    { id = 18, name = "Guns" },
+    { id = 19, name = "Crossbows" },
+    { id = 20, name = "Other" },
+}
+
 -- Result codes the server replies with (1..10 are the module's own TransmogStrings, 100+ are wardrobe results).
 local RESULT_TEXT = {
     [1]   = "Transmogrified!",
@@ -58,7 +80,7 @@ local RESULT_TEXT = {
     [8]   = "You don't have enough tokens.",
     [9]   = "Look restored.",
     [10]  = "There is nothing to restore.",
-    [100] = "Move next to Snooeepy first.",
+    [100] = "Move next to Snoo first.",
     [101] = "That appearance is not in your collection.",
     [102] = "That slot can't be changed.",
     [103] = "The collection system is turned off on this server.",
@@ -79,6 +101,8 @@ local state = {
     ids = {},        -- item ids on the current page
     selected = nil,  -- item id chosen for preview
     near = false,    -- a Warpweaver is close enough to apply
+    types = {},      -- [type id] = true: the kinds chosen with the type buttons (kept when changing slots)
+    available = {},  -- [type id] = how many looks of that kind fit the selected slot
     slots = {},      -- [slot] = { equipped, shown, flags, cost }
 }
 
@@ -304,7 +328,7 @@ local function UpdateButtons()
     if state.near then
         nearText:SetText("")
     else
-        nearText:SetText("Move next to Snooeepy to apply looks. You can still browse and preview.")
+        nearText:SetText("Move next to Snoo to apply looks. You can still browse and preview.")
     end
     costText:SetText(info and ("Cost: " .. FormatMoney(info.cost)) or "")
 end
@@ -357,14 +381,28 @@ local function ParseResult(lines)
     return nil
 end
 
+local UpdateTypeButtons   -- defined with the buttons, below
+
+-- The chosen kinds that the slot really has, as the "#1,3 " in front of the search text; "" shows every kind.
+local function TypeFilter()
+    local chosen = {}
+    for _, entry in ipairs(TYPES) do
+        if state.types[entry.id] then
+            chosen[#chosen + 1] = entry.id
+        end
+    end
+    return #chosen > 0 and ("#" .. table.concat(chosen, ",") .. " ") or ""
+end
+
 local function RequestPage(slot, page)
-    Send(format("wardrobe list %d %d %s", slot, page, state.search), function(ok, lines)
+    Send(format("wardrobe list %d %d %s%s", slot, page, TypeFilter(), state.search), function(ok, lines)
         local code = ParseResult(lines)
         if code and RESULT_TEXT[code] then
             SetStatus(RESULT_TEXT[code], false)
             return
         end
         local ids = {}
+        local available = {}
         local gotHeader = false
         for _, line in ipairs(lines) do
             local s, p, pages, total, shown = line:match("^L (%d+) (%d+) (%d+) (%d+) (%d+)")
@@ -375,6 +413,10 @@ local function RequestPage(slot, page)
                 state.pages = tonumber(pages)
                 state.total = tonumber(total)
                 state.shown = tonumber(shown)
+            elseif line:sub(1, 2) == "F " then
+                for id, count in line:gmatch("(%d+):(%d+)") do
+                    available[tonumber(id)] = tonumber(count)
+                end
             elseif line:sub(1, 2) == "I " then
                 for id in line:sub(3):gmatch("%d+") do
                     ids[#ids + 1] = tonumber(id)
@@ -386,6 +428,8 @@ local function RequestPage(slot, page)
             return
         end
         state.ids = ids
+        state.available = available
+        UpdateTypeButtons()
         UpdateGrid()
         UpdateAllSlotButtons()
     end)
@@ -602,6 +646,87 @@ for index = 1, PAGE_SIZE do
     end)
     button:Hide()
     gridButtons[index] = button
+end
+
+-- Type buttons, right of the grid: "All" plus one for every kind of look the slot has. Clicking kinds adds or removes
+-- them; with none chosen every kind is shown.
+local typeButtons = {}
+
+local function ChooseType(id)
+    if id then
+        state.types[id] = not state.types[id] or nil
+    else
+        for typeId in pairs(state.available) do
+            state.types[typeId] = nil
+        end
+    end
+    state.selected = nil
+    if state.slot then
+        RequestPage(state.slot, 1)
+    end
+end
+
+local function CreateTypeButton(id, name)
+    local button = CreateFrame("Button", nil, frame)
+    button:SetSize(92, 20)
+    button:SetBackdrop({
+        bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1,
+    })
+    button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+    button.label = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    button.label:SetPoint("CENTER")
+    button.label:SetText(name)
+    button:SetScript("OnClick", function() ChooseType(id) end)
+    button:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        if id then
+            GameTooltip:SetText(format("%s: %d", name, state.available[id] or 0))
+            GameTooltip:AddLine("Click to show or stop showing these. You can choose several.", 1, 1, 1, true)
+        else
+            GameTooltip:SetText("Show every type")
+        end
+        GameTooltip:Show()
+    end)
+    button:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    button:Hide()
+    typeButtons[#typeButtons + 1] = { id = id, button = button }
+end
+
+CreateTypeButton(nil, "All")
+for _, entry in ipairs(TYPES) do
+    CreateTypeButton(entry.id, entry.name)
+end
+
+UpdateTypeButtons = function()
+    local kinds, anyChosen = 0, false
+    for id in pairs(state.available) do
+        kinds = kinds + 1
+        if state.types[id] then anyChosen = true end
+    end
+
+    local row = 0
+    for _, entry in ipairs(typeButtons) do
+        local button, id = entry.button, entry.id
+        if kinds > 1 and (not id or state.available[id]) then
+            local lit
+            if id then lit = state.types[id] else lit = not anyChosen end
+            if lit then
+                button:SetBackdropColor(0.5, 0.05, 0.05, 0.95)
+                button:SetBackdropBorderColor(1, 0.82, 0)
+                button.label:SetTextColor(1, 0.82, 0)
+            else
+                button:SetBackdropColor(0, 0, 0, 0.6)
+                button:SetBackdropBorderColor(0.45, 0.45, 0.45)
+                button.label:SetTextColor(0.75, 0.75, 0.75)
+            end
+            button:ClearAllPoints()
+            button:SetPoint("TOPLEFT", RIGHT + 290, -100 - row * 22)
+            button:Show()
+            row = row + 1
+        else
+            button:Hide()
+        end
+    end
 end
 
 prevButton = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
