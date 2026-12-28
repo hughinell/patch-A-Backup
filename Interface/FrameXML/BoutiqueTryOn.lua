@@ -21,11 +21,14 @@ local BoutiqueTryOn_ok, BoutiqueTryOn_err = pcall(function()
 local BOUTIQUE_VENDORS = {
     [97609] = true,   -- Ilyena Moonthread, The Park, Stormwind
     [97610] = true,   -- Elandor Dawnthread, shirts, beside her
+    [97616] = true,   -- Aerin Solarspark, Valley of Strength, Orgrimmar
+    [97617] = true,   -- Tamuk Broadcollar, shirts, one floor below her
 }
 
 -- Vendors whose window can also show what crafters make.
 local CRAFTED_VENDORS = {
     [97609] = true,   -- Ilyena Moonthread
+    [97616] = true,   -- Aerin Solarspark
 }
 
 local ROW_HEIGHT = 28
