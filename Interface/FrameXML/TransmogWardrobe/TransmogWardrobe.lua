@@ -85,8 +85,11 @@ local RESULT_TEXT = {
     [102] = "That slot can't be changed.",
     [103] = "The collection system is turned off on this server.",
     [104] = "This slot can't be hidden.",
+    [105] = "Wear a shirt first.",
+    [106] = "Your shirt shows now instead of your chest piece.",
+    [107] = "Your chest piece shows again.",
 }
-local RESULT_OK = { [1] = true, [9] = true }
+local RESULT_OK = { [1] = true, [9] = true, [106] = true, [107] = true }
 
 local floor = math.floor
 local format = string.format
@@ -104,6 +107,7 @@ local state = {
     types = {},      -- [type id] = true: the kinds chosen with the type buttons (kept when changing slots)
     available = {},  -- [type id] = how many looks of that kind fit the selected slot
     slots = {},      -- [slot] = { equipped, shown, flags, cost }
+    showShirt = nil, -- true: the shirt shows instead of the chest piece; nil: the server does not have the choice
 }
 
 ------------------------------------------------------------------------------------------------------------------------
@@ -290,6 +294,7 @@ end
 local gridButtons = {}
 local pageLabel, selectedText, costText, statusText, nearText
 local applyButton, hideButton, restoreButton, restoreAllButton, prevButton, nextButton
+local UpdateViewButtons   -- defined with the Chest / Shirt buttons, below
 
 local function SetStatus(text, good)
     if good then
@@ -316,7 +321,7 @@ local function UpdateButtons()
         restoreButton:Disable()
     end
 
-    local anyLook = false
+    local anyLook = state.showShirt or false
     for _, slotInfo in pairs(state.slots) do
         if bit.band(slotInfo.flags, 4) ~= 0 then anyLook = true end
     end
@@ -331,6 +336,7 @@ local function UpdateButtons()
         nearText:SetText("Move next to Snoo to apply looks. You can still browse and preview.")
     end
     costText:SetText(info and ("Cost: " .. FormatMoney(info.cost)) or "")
+    UpdateViewButtons()
 end
 
 local function UpdateSelectedText()
@@ -442,10 +448,14 @@ local function RefreshSlots(thenDo)
             return
         end
         state.slots = {}
+        state.showShirt = nil
         for _, line in ipairs(lines) do
             local near = line:match("^N (%d+)")
+            local shirt = line:match("^V (%d+)")
             if near then
                 state.near = (tonumber(near) == 1)
+            elseif shirt then
+                state.showShirt = (tonumber(shirt) == 1)
             else
                 local s, equipped, shown, flags, cost = line:match("^S (%d+) (%d+) (%d+) (%d+) (%d+)")
                 if s then
@@ -482,16 +492,15 @@ local function SelectSlot(slot)
 end
 
 -- After a change on the server: reload the slot states, the current page and the character preview.
+-- The preview copies the character as it looks at that moment, so it is drawn again once the new look has arrived.
 local function Refresh()
     RefreshSlots(function()
         if state.slot then
             RequestPage(state.slot, state.page)
         end
-    end)
-    ResetModel()
-    if state.selected then
         PreviewItem(state.selected)
-    end
+    end)
+    PreviewItem(state.selected)
 end
 
 local function RunAction(command)
@@ -818,6 +827,72 @@ resetButton:SetScript("OnClick", function()
     UpdateGrid()
 end)
 
+-- Chest or shirt: the game draws the chest piece over the shirt, so showing the shirt means not drawing the chest piece.
+-- The buttons work anywhere and cost nothing; the look stored on the chest piece stays.
+local SHIRT_INVENTORY_ID = GetInventorySlotInfo("ShirtSlot")
+
+local viewLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+viewLabel:SetPoint("LEFT", resetButton, "RIGHT", 22, 0)
+viewLabel:SetText("Show:")
+
+local function CreateViewButton(name, command, tipTitle, tipText)
+    local button = CreateFrame("Button", nil, frame)
+    button:SetSize(58, 20)
+    button:SetBackdrop({
+        bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1,
+    })
+    button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+    button.label = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    button.label:SetPoint("CENTER")
+    button.label:SetText(name)
+    button:SetScript("OnClick", function() RunAction(command) end)
+    button:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText(tipTitle)
+        GameTooltip:AddLine(tipText, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    button:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    return button
+end
+
+local chestButton = CreateViewButton("Chest", "wardrobe shirt off", "Show your chest piece",
+    "Your chest piece is worn over your shirt, as usual.")
+chestButton:SetPoint("LEFT", viewLabel, "RIGHT", 8, 0)
+
+local shirtButton = CreateViewButton("Shirt", "wardrobe shirt on", "Show your shirt",
+    "Your chest piece is not drawn, so everyone sees your shirt. You need to wear a shirt. "
+    .. "Free, and you can switch anywhere.")
+shirtButton:SetPoint("LEFT", chestButton, "RIGHT", 4, 0)
+
+local function SetLit(button, lit)
+    if lit then
+        button:SetBackdropColor(0.5, 0.05, 0.05, 0.95)
+        button:SetBackdropBorderColor(1, 0.82, 0)
+        button.label:SetTextColor(1, 0.82, 0)
+    else
+        button:SetBackdropColor(0, 0, 0, 0.6)
+        button:SetBackdropBorderColor(0.45, 0.45, 0.45)
+        button.label:SetTextColor(0.75, 0.75, 0.75)
+    end
+end
+
+UpdateViewButtons = function()
+    if state.showShirt == nil then
+        viewLabel:Hide()
+        chestButton:Hide()
+        shirtButton:Hide()
+        return
+    end
+    -- Without a shirt the chest piece shows, whatever was chosen
+    local shirtShows = state.showShirt and GetInventoryItemTexture("player", SHIRT_INVENTORY_ID) ~= nil
+    SetLit(chestButton, not shirtShows)
+    SetLit(shirtButton, shirtShows)
+    viewLabel:Show()
+    chestButton:Show()
+    shirtButton:Show()
+end
+
 -- Waiting for item data (names and icons arrive a moment after they are first requested) and for slow replies
 frame:SetScript("OnUpdate", function(self, elapsed)
     self.timer = (self.timer or 0) + elapsed
@@ -857,6 +932,7 @@ slotEvents:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
 slotEvents:SetScript("OnEvent", function()
     if frame:IsShown() then
         UpdateAllSlotButtons()
+        UpdateViewButtons()
     end
 end)
 

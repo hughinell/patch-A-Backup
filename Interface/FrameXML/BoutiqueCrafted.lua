@@ -48,4 +48,13 @@ BoutiqueCraftedPieces = {
     { 97656, "Mustard Dancer's Mask", 1, 1, "Leatherworking", 175, 2 },
     { 97657, "Scarlet Dancer's Mask", 1, 1, "Leatherworking", 175, 2 },
     { 97658, "Royal Blue Dancer's Mask", 1, 1, "Leatherworking", 175, 2 },
+    { 97871, "Father Winter's Red Suit", 1, 20, "Tailoring", 250, 7 },
+    { 97872, "Father Winter's Blue Suit", 1, 20, "Tailoring", 250, 7 },
+    { 97873, "Father Winter's Purple Suit", 1, 20, "Tailoring", 250, 7 },
+    { 97874, "Father Winter's Green Suit", 1, 20, "Tailoring", 250, 7 },
+    { 97875, "Father Winter's Red Hood", 2, 1, "Tailoring", 250, 7 },
+    { 97876, "Father Winter's Blue Hood", 2, 1, "Tailoring", 250, 7 },
+    { 97877, "Father Winter's Purple Hood", 2, 1, "Tailoring", 250, 7 },
+    { 97878, "Father Winter's Green Hood", 2, 1, "Tailoring", 250, 7 },
+    { 97879, "Father Winter's Boots", 1, 8, "Leatherworking", 285, 7 },
 }

@@ -150,5 +150,6 @@ MasterworkCrafting.lua
 BoutiqueCrafted.lua
 BoutiqueTryOn.lua
 WorldChatAutoJoin.lua
+TitleListGuard.lua
 ## add new modules above here
 LocalizationPost.xml
