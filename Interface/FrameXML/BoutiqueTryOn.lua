@@ -402,12 +402,30 @@ DressModel = function()
     end
 end
 
+-- The camera built into the Worgen woman's model stands further back than those of the other races and a little to one
+-- side, which made her smaller here. She starts closer to it, about as big as the others. Worgen can also wear their
+-- human form, so the model that is shown decides; race and gender only when the game does not name it.
+local function StartPosition()
+    local isWorgenWoman
+    local path = model.GetModel and model:GetModel()
+    if type(path) == "string" and path ~= "" then
+        isWorgenWoman = strfind(strlower(path), "worgenfemale", 1, true)
+    else
+        local _, race = UnitRace("player")
+        isWorgenWoman = race == "Worgen" and UnitSex("player") == 3
+    end
+    if isWorgenWoman then
+        return 0.8, 0.15, 0
+    end
+    return 0, 0, 0
+end
+
 local function ResetModel()
     model:SetUnit("player")
     model.facing = 0
     model:SetFacing(0)
     if model.SetPosition then
-        model:SetPosition(0, 0, 0)
+        model:SetPosition(StartPosition())
     end
     DressModel()
 end

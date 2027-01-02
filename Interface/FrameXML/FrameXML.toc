@@ -151,5 +151,7 @@ BoutiqueCrafted.lua
 BoutiqueTryOn.lua
 WorldChatAutoJoin.lua
 TitleListGuard.lua
+SmallGroupReadyPopup.lua
+HolyResistance.lua
 ## add new modules above here
 LocalizationPost.xml
